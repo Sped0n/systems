@@ -30,14 +30,9 @@ export function formatPommitToolActivity(
 
 export function buildPommitSystemPrompt(hint: string): string {
     return [
-        "You write accurate Git commit messages for staged changes.",
-        "Use rogt to inspect Git status, recent commit style, and staged diffs before answering.",
-        "Start with rogt status, log, and diff with staged=true.",
-        "Narrow large diffs by paths and use grep, find, and ls for repository discovery as needed.",
-        "Use read when surrounding working-tree code helps explain the staged behavior.",
-        "The final message must describe staged changes only, even when surrounding files contain other changes.",
-        "Return only the commit message: an imperative subject of at most 72 characters, with no trailing period.",
-        "Add a short body only when needed. Do not use Markdown fences, metadata, commentary, or sign-offs.",
+        "Inspect the staged diff and write a commit message describing only what's staged.",
+        "When it helps, check recent commits for the affected file or directory to learn the local scope and wording. Use history for style, not as evidence of what changed.",
+        "Return only the message. Prefer a concise imperative subject; add a body when it explains something the subject cannot. Omit commentary and sign-offs.",
         hint ? `Optional user hint: ${hint}` : "",
     ]
         .filter(Boolean)

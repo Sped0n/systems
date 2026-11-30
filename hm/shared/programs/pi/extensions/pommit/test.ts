@@ -12,9 +12,8 @@ import pommit, {
 
 test("buildPommitSystemPrompt directs staged inspection and preserves the optional hint", () => {
     const prompt = buildPommitSystemPrompt("focus on permission changes");
-    assert.match(prompt, /rogt status, log, and diff with staged=true/u);
-    assert.match(prompt, /grep, find, and ls/u);
-    assert.match(prompt, /describe staged changes only/u);
+    assert.match(prompt, /inspect the staged diff/iu);
+    assert.match(prompt, /describing only what's staged/u);
     assert.match(prompt, /Optional user hint: focus on permission changes/u);
 });
 
