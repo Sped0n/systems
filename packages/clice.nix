@@ -9,26 +9,26 @@ let
   releases = {
     x86_64-linux = {
       target = "x86_64-unknown-linux-gnu";
-      hash = "sha256-f5faPepym06xWgoXCOlBz9CU/vRN6dsdtLf9vKIxeS8=";
+      hash = "sha256-FUO09e8fWQDpo2npGQe0g8M3QhHeT+uXnBZDhWOOJBc=";
     };
     aarch64-linux = {
       target = "aarch64-unknown-linux-gnu";
-      hash = "sha256-SjphSfREYj3ck4pDu+RXHld496ITDjM9DTqMO3jsZXc=";
+      hash = "sha256-s1MClv2YvsOaiyWSy2YDphLCXqMUYNQeWLFWtevomGU=";
     };
     x86_64-darwin = {
       target = "x86_64-apple-darwin";
-      hash = "sha256-pYMehcfViZtzZHSq9cLxWy+GVEOk1IWDXut2JfGomGc=";
+      hash = "sha256-V+XnLOtD6+GnFAxAdtyCNnV2RV8Nfd8ijAd584rMnSU=";
     };
     aarch64-darwin = {
       target = "aarch64-apple-darwin";
-      hash = "sha256-KoiUULw2w83b7NvQHIsYKK9JYG6dY6i39aKUxItZMRA=";
+      hash = "sha256-c4zdhfDXQt/uQ/nSSOfoKJbTtOrpOc2/QRgD61QavdY=";
     };
   };
   release = releases.${stdenvNoCC.hostPlatform.system};
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "clice";
-  version = "1.1.2026112412";
+  version = "1.1.2026112910";
 
   src = fetchurl {
     url = "https://github.com/clice-io/clice/releases/download/v${finalAttrs.version}/clice-${finalAttrs.version}.${release.target}.tar.gz";
