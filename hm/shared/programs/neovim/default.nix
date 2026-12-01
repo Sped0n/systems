@@ -11,7 +11,7 @@
     package = pkgs-unstable.neovim-unwrapped;
     extraPackages =
       (with pkgs; [
-        (if stdenv.isDarwin then llvmPackages.clang else gcc)
+        (if stdenv.hostPlatform.isDarwin then llvmPackages.clang else gcc)
         clice
         tree-sitter
       ])
