@@ -18,11 +18,6 @@ in
   options.services.my-runner = {
     enable = lib.mkEnableOption "Whether to enable the custom Forgejo Runner module.";
 
-    uuid = lib.mkOption {
-      type = lib.types.str;
-      description = "UUID of this registered Forgejo runner.";
-    };
-
     labels = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
@@ -82,7 +77,7 @@ in
           cache.external_server = "http://127.0.0.1:8085";
           server.connections.default = {
             url = "http://srv-de-0.${vars.tailnet}:4300/";
-            inherit (my-runner) uuid;
+            uuid = vars.${hostname}.forgejoRunnerUuid;
           };
           runner = {
             inherit (my-runner) labels;
