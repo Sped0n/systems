@@ -26,6 +26,10 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
 
     # NixOS
+    acs = {
+      url = "github:Sped0n/acs";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";

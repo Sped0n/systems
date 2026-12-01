@@ -12,6 +12,7 @@ let
   my-docker = config.services.my-docker;
   my-runner = config.services.my-runner;
   tokenFilePath = config.age.secrets."forgejo-runner-token".path;
+  cacheSecretPath = "/run/acs-credentials/cache-secret";
 in
 {
   options.services.my-runner = {
@@ -50,11 +51,8 @@ in
       type = lib.types.ints.positive;
       default = 20;
       description = ''
-        Maximum allowed size (in GiB) for the runner cache directory.
-
-        If the directory grows beyond this limit, a daily check will:
-        stop the runner unit, delete the cache dir (reset purge),
-        then start the runner unit again.
+        ACS archive capacity in GiB, excluding database and filesystem overhead.
+        Writes evict least recently used archives as needed.
       '';
       example = 50;
     };
@@ -79,7 +77,9 @@ in
       instances.default = {
         enable = true;
         secrets.server.connections.default.token_url = tokenFilePath;
+        secrets.cache.secret_url = cacheSecretPath;
         settings = {
+          cache.external_server = "http://127.0.0.1:8085";
           server.connections.default = {
             url = "http://srv-de-0.${vars.tailnet}:4300/";
             inherit (my-runner) uuid;
@@ -116,80 +116,52 @@ in
 
     networking.firewall.trustedInterfaces = [ "br-+" ];
 
-    systemd = {
-      services.runner-cache-purge = {
-        description = "Purge Forgejo runner actcache if it exceeds configured size";
+    systemd.services = {
+      acs-credentials = {
+        description = "Generate the Forgejo runner cache secret";
         serviceConfig = {
-          User = "root";
-          Group = "root";
           Type = "oneshot";
-
-          NoNewPrivileges = true;
-          PrivateTmp = true;
-          ProtectSystem = "full";
-          ProtectHome = true;
-          PrivateDevices = true;
-
-          PrivateNetwork = true;
-          RestrictAddressFamilies = [ "AF_UNIX" ];
-          SystemCallArchitectures = "native";
+          RemainAfterExit = true;
+          RuntimeDirectory = "acs-credentials";
+          RuntimeDirectoryMode = "0700";
+          RuntimeDirectoryPreserve = "yes";
           UMask = "0077";
-
-          ExecStart = (
-            pkgs-unstable.writeShellScript "runner-cache-purge" ''
-              set -euo pipefail
-
-              CACHEDIR=${lib.escapeShellArg "/var/lib/forgejo-runner/default/.cache/actcache"}
-              RUNNER_UNIT=${lib.escapeShellArg "forgejo-runner-default.service"}
-              LIMIT_GIB=${toString my-runner.cacheMaxSizeInGib}
-
-              LOCKDIR=/run/lock
-              LOCKFILE="$LOCKDIR/runner-cache-purge.lock"
-              mkdir -p "$LOCKDIR"
-
-              exec 9>"$LOCKFILE"
-              ${pkgs-unstable.util-linux}/bin/flock -n 9 || exit 0
-
-              if [ ! -d "$CACHEDIR" ]; then
-                exit 0
-              fi
-
-              size_bytes="$(${pkgs-unstable.coreutils}/bin/du -sb "$CACHEDIR" | ${pkgs-unstable.coreutils}/bin/cut -f1)"
-              limit_bytes="$(( LIMIT_GIB * 1024 * 1024 * 1024 ))"
-
-              if [ "$size_bytes" -le "$limit_bytes" ]; then
-                exit 0
-              fi
-
-              echo "runner cache purge: $CACHEDIR is ''${size_bytes} bytes (> ''${limit_bytes}); purging by reset"
-
-              was_active=0
-              if /run/current-system/sw/bin/systemctl is-active --quiet "$RUNNER_UNIT"; then
-                was_active=1
-                /run/current-system/sw/bin/systemctl stop "$RUNNER_UNIT"
-              fi
-
-              ${pkgs-unstable.coreutils}/bin/rm -rf -- "$CACHEDIR"
-
-              if [ "$was_active" -eq 1 ]; then
-                /run/current-system/sw/bin/systemctl start "$RUNNER_UNIT"
-              fi
-
-              echo "runner cache purge: done"
-            ''
-          );
-          TimeoutStartSec = "30min";
         };
+        script = ''
+          set -eu
+          cd "$RUNTIME_DIRECTORY"
+          if [ -f cache-secret ]; then exit 0; fi
+
+          tmp=$(mktemp .cache-secret.XXXXXXXX)
+          trap 'rm -f -- "$tmp"' EXIT
+          ${lib.getExe pkgs.openssl} rand -hex 32 > "$tmp"
+          chmod 0400 "$tmp"
+          mv -T -- "$tmp" cache-secret
+        '';
       };
 
-      timers.runner-cache-purge = {
-        description = "Daily check for Forgejo runner actcache size";
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnCalendar = "*-*-* 03:30:00";
-          Persistent = true;
-          RandomizedDelaySec = "15min";
-          Unit = "runner-cache-purge.service";
+      forgejo-runner-default = {
+        wants = [ "acs.service" ];
+        requires = [ "acs-credentials.service" ];
+        after = [
+          "acs-credentials.service"
+          "acs.service"
+        ];
+      };
+
+      acs = {
+        description = "Forgejo Runner cache server";
+        requires = [ "acs-credentials.service" ];
+        after = [ "acs-credentials.service" ];
+        serviceConfig = {
+          Type = "exec";
+          DynamicUser = true;
+          CacheDirectory = "acs";
+          CacheDirectoryMode = "0700";
+          LoadCredential = "cache-secret:${cacheSecretPath}";
+          ExecStart = "${lib.getExe pkgs.acs} -dir /var/cache/acs -max-gib ${toString my-runner.cacheMaxSizeInGib} -secret-file %d/cache-secret";
+          Restart = "on-failure";
+          RestartSec = "5s";
         };
       };
     };
