@@ -25,7 +25,7 @@ in
     ];
 
     services = {
-      journald.forwardToSyslog = true;
+      journald.settings.Journal.ForwardToSyslog = true;
 
       syslog-ng = {
         enable = true;
