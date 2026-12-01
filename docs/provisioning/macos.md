@@ -20,7 +20,7 @@ This is the current bootstrap procedure for `darwinConfigurations.dlp-0`.
    input. For the current configuration:
 
    ```bash
-   sudo nix run nix-darwin/nix-darwin-26.05#darwin-rebuild -- \
+   sudo nix run nix-darwin/nix-darwin-26.11#darwin-rebuild -- \
      switch --flake path:.#dlp-0
    ```
 

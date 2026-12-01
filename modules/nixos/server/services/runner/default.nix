@@ -17,6 +17,11 @@ in
   options.services.my-runner = {
     enable = lib.mkEnableOption "Whether to enable the custom Forgejo Runner module.";
 
+    uuid = lib.mkOption {
+      type = lib.types.str;
+      description = "UUID of this registered Forgejo runner.";
+    };
+
     labels = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
@@ -64,21 +69,23 @@ in
     ];
 
     age.secrets."forgejo-runner-token" = {
-      file = "${secrets}/ages/forgejo-runner-token.age";
+      file = "${secrets}/ages/${hostname}-forgejo-runner-token.age";
       owner = "root";
       mode = "0400";
     };
 
-    services.gitea-actions-runner = {
+    services.forgejo-runner = {
       package = pkgs-unstable.forgejo-runner;
       instances.default = {
         enable = true;
-        name = "${hostname}";
-        tokenFile = tokenFilePath;
-        url = "http://srv-de-0.${vars.tailnet}:4300/";
-        labels = my-runner.labels;
+        secrets.server.connections.default.token_url = tokenFilePath;
         settings = {
+          server.connections.default = {
+            url = "http://srv-de-0.${vars.tailnet}:4300/";
+            inherit (my-runner) uuid;
+          };
           runner = {
+            inherit (my-runner) labels;
             capacity = my-runner.capacity;
             fetch_interval = "10s";
           };
@@ -132,8 +139,8 @@ in
             pkgs-unstable.writeShellScript "runner-cache-purge" ''
               set -euo pipefail
 
-              CACHEDIR=${lib.escapeShellArg "/var/lib/gitea-runner/default/.cache/actcache"}
-              RUNNER_UNIT=${lib.escapeShellArg "gitea-runner-default.service"}
+              CACHEDIR=${lib.escapeShellArg "/var/lib/forgejo-runner/default/.cache/actcache"}
+              RUNNER_UNIT=${lib.escapeShellArg "forgejo-runner-default.service"}
               LIMIT_GIB=${toString my-runner.cacheMaxSizeInGib}
 
               LOCKDIR=/run/lock
