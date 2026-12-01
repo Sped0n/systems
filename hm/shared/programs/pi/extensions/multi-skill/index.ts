@@ -96,7 +96,7 @@ export default function multiSkill(pi: ExtensionAPI) {
 
         try {
             const commands = skillCommands();
-            const blocks = [...new Set(tokens)].map((token) => {
+            const skills = [...new Set(tokens)].map((token) => {
                 const name = token.slice(skillPrefix.length);
                 const path = commands.find(
                     (command) => command.name === token.slice(1),
@@ -105,13 +105,19 @@ export default function multiSkill(pi: ExtensionAPI) {
                 const body = stripFrontmatter(
                     readFileSync(path, "utf8"),
                 ).trim();
-                return `<skill name="${name}" location="${path}">\nReferences are relative to ${dirname(path)}.\n\n${body}\n</skill>`;
+                return { name, path, body };
             });
+
+            const title = skills.map(({ name }) => name).join(" + ");
+            const sections = skills.map(
+                ({ name, path, body }) =>
+                    `## ${name}\n\nSource: ${path}\nReferences are relative to ${dirname(path)}.\n\n${body}`,
+            );
+            // Pi recognizes one leading skill block with one location per user message.
+            const block = `<skill name="${title}" location="${skills[0]!.path}">\n${sections.join("\n\n")}\n</skill>`;
             return {
                 action: "transform",
-                text: [...blocks, rest.trimStart()]
-                    .filter(Boolean)
-                    .join("\n\n"),
+                text: [block, rest.trimStart()].filter(Boolean).join("\n\n"),
             };
         } catch (error) {
             ctx.ui.notify(

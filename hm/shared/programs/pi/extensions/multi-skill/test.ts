@@ -14,6 +14,7 @@ import {
     createAgentSession,
     DefaultResourceLoader,
     ModelRuntime,
+    parseSkillBlock,
     SessionManager,
     SettingsManager,
     type ExtensionUIContext,
@@ -151,16 +152,17 @@ test("complete and send multiple skills in one Pi turn", async (t) => {
         "/skill:first /skill:second /skill:first Please review.",
     );
     assert.equal(faux.state.callCount, 1);
-    assert.deepEqual(
-        userMessage.match(
-            /Instructions for (?:first|second)\.|Please review\./g,
-        ),
-        [
-            "Instructions for first.",
-            "Instructions for second.",
-            "Please review.",
-        ],
-    );
+    const card = parseSkillBlock(userMessage);
+    assert.ok(card);
+    assert.equal(card.name, "first + second");
+    assert.equal(card.userMessage, "Please review.");
+    assert.deepEqual(card.content.match(/Instructions for \w+\./g), [
+        "Instructions for first.",
+        "Instructions for second.",
+    ]);
+    for (const name of ["first", "second"]) {
+        assert.ok(card.content.includes(join(skills, name, "SKILL.md")));
+    }
 
     const invalid = "/skill:first /skill:missing Please review.";
     await session.prompt(invalid);
