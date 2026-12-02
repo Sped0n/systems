@@ -13,6 +13,7 @@ let
   my-runner = config.services.my-runner;
   tokenFilePath = config.age.secrets."forgejo-runner-token".path;
   cacheSecretPath = "/run/acs-credentials/cache-secret";
+  cacheSocketPath = "/run/acs/stats.sock";
 in
 {
   options.services.my-runner = {
@@ -109,6 +110,15 @@ in
       };
     };
 
+    environment.systemPackages = [
+      (pkgs.writeShellScriptBin "acsctl" ''
+        case "$1" in
+          stats|clear) set -- "$1" -socket ${cacheSocketPath} "''${@:2}" ;;
+        esac
+        exec ${lib.getExe' pkgs.acs "acsctl"} "$@"
+      '')
+    ];
+
     networking.firewall.trustedInterfaces = [ "br-+" ];
 
     systemd.services = {
@@ -151,10 +161,12 @@ in
         serviceConfig = {
           Type = "exec";
           DynamicUser = true;
+          RuntimeDirectory = "acs";
+          RuntimeDirectoryMode = "0700";
           CacheDirectory = "acs";
           CacheDirectoryMode = "0700";
           LoadCredential = "cache-secret:${cacheSecretPath}";
-          ExecStart = "${lib.getExe pkgs.acs} -dir /var/cache/acs -max-gib ${toString my-runner.cacheMaxSizeInGib} -secret-file %d/cache-secret";
+          ExecStart = "${lib.getExe pkgs.acs} -dir /var/cache/acs -max-gib ${toString my-runner.cacheMaxSizeInGib} -secret-file %d/cache-secret -stats-socket ${cacheSocketPath}";
           Restart = "on-failure";
           RestartSec = "5s";
         };

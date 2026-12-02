@@ -1,15 +1,19 @@
 { buildGo126Module, fetchFromGitHub }:
 buildGo126Module {
   pname = "acs";
-  version = "0-unstable-2026-12-01";
+  version = "0-unstable-2026-12-02";
 
   src = fetchFromGitHub {
     owner = "Sped0n";
     repo = "acs";
-    rev = "4ff0b430f25fbcc3a7e3fc5670713242b6cdddf7";
-    hash = "sha256-hkJ0CiU5Uv285QUESXHwO8OWGmRAwcQurarrS8EiHPE=";
+    rev = "35094fb807dcd079b30ddab35eca76f8a5dce665";
+    hash = "sha256-PxCnOOjvxCIOnGyaMZGJQJnCovDHA6NuUB0NqlLJwbs=";
   };
   vendorHash = "sha256-yb9ons1/UroR33G4qvWTaBUS2LsYcdHWsEhAZHJQ2Kw=";
+
+  postInstall = ''
+    ln -s acs "$out/bin/acsctl"
+  '';
 
   meta = {
     description = "Cache server for Forgejo Runner";

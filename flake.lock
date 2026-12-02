@@ -1,25 +1,5 @@
 {
   "nodes": {
-    "acs": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796120801,
-        "narHash": "sha256-hkJ0CiU5Uv285QUESXHwO8OWGmRAwcQurarrS8EiHPE=",
-        "owner": "Sped0n",
-        "repo": "acs",
-        "rev": "4ff0b430f25fbcc3a7e3fc5670713242b6cdddf7",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Sped0n",
-        "repo": "acs",
-        "type": "github"
-      }
-    },
     "agenix": {
       "inputs": {
         "nixpkgs": [
@@ -284,7 +264,6 @@
     },
     "root": {
       "inputs": {
-        "acs": "acs",
         "agenix": "agenix",
         "disko": "disko",
         "home-manager": "home-manager",
