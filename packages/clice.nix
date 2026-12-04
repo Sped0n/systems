@@ -15,10 +15,6 @@ let
       target = "aarch64-unknown-linux-gnu";
       hash = "sha256-XsRzBKhpSnypyXdiV789aL9SypMCl5T4+SeSUviE0RE=";
     };
-    x86_64-darwin = {
-      target = "x86_64-apple-darwin";
-      hash = "sha256-/eF+cKIaLJJoy05uHHB4G5f8oiTV3tVrDTO/qBm4wtY=";
-    };
     aarch64-darwin = {
       target = "aarch64-apple-darwin";
       hash = "sha256-qkcujVHHQC6JlIBvKDh3UFdYpTbi/TF4y9jM1Yf714Q=";
