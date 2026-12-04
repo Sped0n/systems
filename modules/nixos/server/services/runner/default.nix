@@ -146,11 +146,15 @@ in
       };
 
       forgejo-runner-default = {
-        wants = [ "acs.service" ];
+        wants = [
+          "acs.service"
+          "tailscaled.service"
+        ];
         requires = [ "acs-credentials.service" ];
         after = [
           "acs-credentials.service"
           "acs.service"
+          "tailscaled.service"
         ];
       };
 
