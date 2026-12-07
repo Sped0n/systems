@@ -3,6 +3,7 @@
   lib,
   pkgs,
   secrets,
+  vars,
   ...
 }:
 let
@@ -32,7 +33,7 @@ in
       endpoint = "niche.sped0n.com";
       bucket = "default";
       region = "us-east-1";
-      accessKeyId = "writer";
+      accessKeyId = vars.nixCachePushCliAccessKeyId;
     };
   };
 }
