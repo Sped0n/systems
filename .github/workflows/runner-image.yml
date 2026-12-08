@@ -1,0 +1,108 @@
+name: Runner image
+
+on:
+  push:
+    paths:
+      - "modules/nixos/server/services/runner/Dockerfile"
+      - "modules/nixos/server/services/runner/.dockerignore"
+      - ".github/workflows/runner-image.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  IMAGE_CONTEXT: modules/nixos/server/services/runner
+
+jobs:
+  image:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      amd64: ${{ steps.digest.outputs.amd64 }}
+      arm64: ${{ steps.digest.outputs.arm64 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - &setup-buildx
+        name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - &login-ghcr
+        name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ env.IMAGE_CONTEXT }}
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=runner-image-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=runner-image-${{ matrix.arch }}
+
+      - name: Record the platform digest
+        id: digest
+        env:
+          ARCH: ${{ matrix.arch }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "$ARCH=$DIGEST" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: runner-image-publish
+    steps:
+      - *setup-buildx
+      - *login-ghcr
+
+      - name: Publish and verify the image index
+        env:
+          AMD64_DIGEST: ${{ needs.image.outputs.amd64 }}
+          ARM64_DIGEST: ${{ needs.image.outputs.arm64 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          candidate=$(docker buildx imagetools create --dry-run "$image@$AMD64_DIGEST" "$image@$ARM64_DIGEST")
+          jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | sort == ["amd64", "arm64"]' <<< "$candidate"
+          docker buildx imagetools create --tag "$image:$GITHUB_SHA" "$image@$AMD64_DIGEST" "$image@$ARM64_DIGEST"
+          index_digest=$(docker buildx imagetools inspect --format '{{json .Manifest}}' "$image:$GITHUB_SHA" | jq -er '.digest')
+          printf "Runner image index: \`%s@%s\`\n" "$image" "$index_digest" >> "$GITHUB_STEP_SUMMARY"
+
+          default_head=$(gh api --method GET "repos/$GITHUB_REPOSITORY/commits" -f per_page=1 --jq '.[0].sha')
+          if [[ "$GITHUB_SHA" == "$default_head" ]]; then
+            docker buildx imagetools create --tag "$image:latest" "$image@$index_digest"
+          else
+            echo 'Skipped latest: this commit is no longer the default-branch head.'
+          fi
