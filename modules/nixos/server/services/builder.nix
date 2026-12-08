@@ -46,13 +46,11 @@ in
 
     gcDates = lib.mkOption {
       type = lib.types.str;
-      default = "*-01/2-01 00:00";
-      description = "Cron-style schedule for Nix garbage collection.";
+      description = "Systemd calendar schedule for Nix garbage collection.";
     };
 
     gcOptions = lib.mkOption {
       type = lib.types.str;
-      default = "--delete-older-than 60d";
       description = "Additional options for Nix garbage collection.";
     };
   };

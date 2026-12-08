@@ -3,6 +3,7 @@
   imports = [
     ./docker
 
+    ./builder.nix
     ./cloudflared.nix
     ./ladder.nix
     ./restic.nix
