@@ -11,6 +11,7 @@ let
   hostname = config.networking.hostName;
   my-docker = config.services.my-docker;
   my-runner = config.services.my-runner;
+  runnerImage = "ghcr.io/sped0n/forgejo-runner:67c4281873358ec7120ba02516bc93b29bc2a198";
   tokenFilePath = config.age.secrets."forgejo-runner-token".path;
   cacheSecretPath = "/run/acs-credentials/cache-secret";
   cacheSocketPath = "/run/acs/stats.sock";
@@ -20,11 +21,9 @@ in
     enable = lib.mkEnableOption "Whether to enable the custom Forgejo Runner module.";
 
     labels = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [
-        "docker:docker://ghcr.io/catthehacker/ubuntu:runner-latest"
-      ];
-      description = "Labels advertised by this runner.";
+      type = lib.types.listOf (lib.types.strMatching "[^:[:space:]]+");
+      default = [ "docker" ];
+      description = "Forgejo label names. Each label uses the shared Docker runner image.";
     };
 
     capacity = lib.mkOption {
@@ -81,7 +80,7 @@ in
             uuid = vars.${hostname}.forgejoRunnerUuid;
           };
           runner = {
-            inherit (my-runner) labels;
+            labels = map (label: "${label}:docker://${runnerImage}") my-runner.labels;
             capacity = my-runner.capacity;
             fetch_interval = "10s";
           };
