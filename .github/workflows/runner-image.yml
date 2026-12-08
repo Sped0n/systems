@@ -1,4 +1,4 @@
-name: Runner image
+name: Runner Image
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - "modules/nixos/server/services/runner/Dockerfile"
       - "modules/nixos/server/services/runner/.dockerignore"
       - ".github/workflows/runner-image.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -52,8 +53,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Resolve image name
-        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - &resolve-image
+        name: Resolve image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/forgejo-runner" >> "$GITHUB_ENV"
 
       - name: Build and push by digest
         id: build
@@ -86,6 +88,7 @@ jobs:
     steps:
       - *setup-buildx
       - *login-ghcr
+      - *resolve-image
 
       - name: Publish and verify the image index
         env:
@@ -93,16 +96,15 @@ jobs:
           ARM64_DIGEST: ${{ needs.image.outputs.arm64 }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          candidate=$(docker buildx imagetools create --dry-run "$image@$AMD64_DIGEST" "$image@$ARM64_DIGEST")
+          candidate=$(docker buildx imagetools create --dry-run "$IMAGE@$AMD64_DIGEST" "$IMAGE@$ARM64_DIGEST")
           jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | sort == ["amd64", "arm64"]' <<< "$candidate"
-          docker buildx imagetools create --tag "$image:$GITHUB_SHA" "$image@$AMD64_DIGEST" "$image@$ARM64_DIGEST"
-          index_digest=$(docker buildx imagetools inspect --format '{{json .Manifest}}' "$image:$GITHUB_SHA" | jq -er '.digest')
-          printf "Runner image index: \`%s@%s\`\n" "$image" "$index_digest" >> "$GITHUB_STEP_SUMMARY"
+          docker buildx imagetools create --tag "$IMAGE:$GITHUB_SHA" "$IMAGE@$AMD64_DIGEST" "$IMAGE@$ARM64_DIGEST"
+          index_digest=$(docker buildx imagetools inspect --format '{{json .Manifest}}' "$IMAGE:$GITHUB_SHA" | jq -er '.digest')
+          printf "Runner image index: \`%s@%s\`\n" "$IMAGE" "$index_digest" >> "$GITHUB_STEP_SUMMARY"
 
           default_head=$(gh api --method GET "repos/$GITHUB_REPOSITORY/commits" -f per_page=1 --jq '.[0].sha')
           if [[ "$GITHUB_SHA" == "$default_head" ]]; then
-            docker buildx imagetools create --tag "$image:latest" "$image@$index_digest"
+            docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$index_digest"
           else
             echo 'Skipped latest: this commit is no longer the default-branch head.'
           fi
