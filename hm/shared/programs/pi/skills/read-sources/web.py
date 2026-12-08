@@ -66,7 +66,7 @@ def request(url, accept):
     headers = {
         "Authorization": f"Bearer {key}",
         "Accept": accept,
-        "User-Agent": "pi-coding-agent",
+        "User-Agent": "jina-cli/1.0.0",
         "X-Return-Format": "json" if "json" in accept else "markdown",
     }
     try:
