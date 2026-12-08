@@ -1,7 +1,7 @@
 { ... }:
 {
   imports = [
-    ./filebrowser.nix
+    ./copyparty.nix
     ./forgejo.nix
     ./syncthing.nix
     ./vaultwarden.nix
