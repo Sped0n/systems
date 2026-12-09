@@ -9,6 +9,8 @@
 let
   cfg = config.services.my-cloudflared;
   hostname = config.networking.hostName;
+
+  tunnelId = vars.${hostname}.cfTunnelId;
 in
 {
   options.services.my-cloudflared.enable = lib.mkEnableOption "Enable Cloudflare Tunnel";
@@ -24,11 +26,14 @@ in
       enable = true;
       package = pkgs-unstable.cloudflared;
       tunnels = {
-        "${vars.${hostname}.cfTunnelId}" = {
+        "${tunnelId}" = {
           default = "http_status:404";
           credentialsFile = config.age.secrets."${hostname}-cf-tunnel-json".path;
+          edgeIPVersion = "auto";
         };
       };
     };
+
+    systemd.services."cloudflared-tunnel-${tunnelId}".environment.TUNNEL_POST_QUANTUM = "true";
   };
 }
