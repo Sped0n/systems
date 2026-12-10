@@ -11,7 +11,7 @@ let
   hostname = config.networking.hostName;
   my-docker = config.services.my-docker;
   my-runner = config.services.my-runner;
-  runnerImage = "ghcr.io/sped0n/forgejo-runner:67c4281873358ec7120ba02516bc93b29bc2a198";
+  runnerImage = "ghcr.io/sped0n/forgejo-runner@sha256:90dadab59dd76b8a6b84d5dee053dfe24508324576eafd153df1dade6884261c";
   tokenFilePath = config.age.secrets."forgejo-runner-token".path;
   cacheSecretPath = "/run/acs-credentials/cache-secret";
   cacheSocketPath = "/run/acs/stats.sock";
