@@ -9,22 +9,22 @@ let
   releases = {
     x86_64-linux = {
       target = "x86_64-unknown-linux-gnu";
-      hash = "sha256-2AT2SPCtkwvdm1iO/9Veo7fcOFfCZuniH8sOQ+FtgKo=";
+      hash = "sha256-qFBmshYcu7JUuy7hyvRXtZUyjY9smZgbKaFISERQPD0=";
     };
     aarch64-linux = {
       target = "aarch64-unknown-linux-gnu";
-      hash = "sha256-XsRzBKhpSnypyXdiV789aL9SypMCl5T4+SeSUviE0RE=";
+      hash = "sha256-AAHi2LUguI1c9vytqsroqKShCITUrVQtPqwgp3NGAmc=";
     };
     aarch64-darwin = {
       target = "aarch64-apple-darwin";
-      hash = "sha256-qkcujVHHQC6JlIBvKDh3UFdYpTbi/TF4y9jM1Yf714Q=";
+      hash = "sha256-Ej/MPDN1ykyGlPuAFN1cu9sLVFEqnLkS4wgP0uPZ2Es=";
     };
   };
   release = releases.${stdenvNoCC.hostPlatform.system};
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "clice";
-  version = "1.1.2026120403";
+  version = "1.2.0";
 
   src = fetchurl {
     url = "https://github.com/clice-io/clice/releases/download/v${finalAttrs.version}/clice-${finalAttrs.version}.${release.target}.tar.gz";
