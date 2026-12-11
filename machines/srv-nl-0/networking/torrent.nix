@@ -7,6 +7,8 @@
 }:
 let
   my-telegraf = config.services.my-telegraf;
+  iptables = "${pkgs.iptables}/bin/iptables -w";
+  torrentPeerCidr = "10.8.0.2/32";
 in
 {
   age.secrets."torrent-key" = {
@@ -22,12 +24,24 @@ in
       listenPort = 51820;
       mtu = 1380;
       privateKeyFile = config.age.secrets."torrent-key".path;
-      postUp = "${pkgs.iptables}/bin/iptables -A FORWARD -i torrent0 -j ACCEPT; ${pkgs.iptables}/bin/iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE";
-      postDown = "${pkgs.iptables}/bin/iptables -D FORWARD -i torrent0 -j ACCEPT; ${pkgs.iptables}/bin/iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE";
+      # Block forwarding to and from other interfaces before the tunnel comes up.
+      preUp = ''
+        set -e
+        ${iptables} -I FORWARD -i torrent0 ! -o eth0 -j DROP
+        ${iptables} -I FORWARD ! -i eth0 -o torrent0 -j DROP
+        ${iptables} -A FORWARD -i torrent0 -o eth0 -j ACCEPT
+        ${iptables} -t nat -A POSTROUTING -s ${torrentPeerCidr} -o eth0 -j MASQUERADE
+      '';
+      postDown = ''
+        ${iptables} -t nat -D POSTROUTING -s ${torrentPeerCidr} -o eth0 -j MASQUERADE
+        ${iptables} -D FORWARD -i torrent0 -o eth0 -j ACCEPT
+        ${iptables} -D FORWARD ! -i eth0 -o torrent0 -j DROP
+        ${iptables} -D FORWARD -i torrent0 ! -o eth0 -j DROP
+      '';
       peers = [
         {
           publicKey = "GHPtArq9Vns3/KgZc+Kd3xg2kmvafcCX1HXNK6rMpmg=";
-          allowedIPs = [ "10.8.0.2/32" ];
+          allowedIPs = [ torrentPeerCidr ];
         }
       ];
     };
