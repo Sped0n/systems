@@ -6,6 +6,6 @@
     ./services
     ./system
 
-    ./tailscale.nix
+    ./mesh.nix
   ];
 }

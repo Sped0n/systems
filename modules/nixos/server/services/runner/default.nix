@@ -11,8 +11,9 @@ let
   hostname = config.networking.hostName;
   my-docker = config.services.my-docker;
   my-runner = config.services.my-runner;
-  runnerImage = "ghcr.io/sped0n/forgejo-runner:67c4281873358ec7120ba02516bc93b29bc2a198";
   tokenFilePath = config.age.secrets."forgejo-runner-token".path;
+
+  runnerImage = "ghcr.io/sped0n/forgejo-runner:67c4281873358ec7120ba02516bc93b29bc2a198";
   cacheSecretPath = "/run/acs-credentials/cache-secret";
   cacheSocketPath = "/run/acs/stats.sock";
 in
@@ -76,7 +77,7 @@ in
         settings = {
           cache.external_server = "http://127.0.0.1:8085";
           server.connections.default = {
-            url = "http://srv-de-0.${vars.tailnet}:4300/";
+            url = "http://${vars.meshServerPrefix}.${vars.srv-de-0.meshId}:4300/";
             uuid = vars.${hostname}.forgejoRunnerUuid;
           };
           runner = {
@@ -147,13 +148,13 @@ in
       forgejo-runner-default = {
         wants = [
           "acs.service"
-          "tailscaled.service"
+          "wg-quick-mesh0.service"
         ];
         requires = [ "acs-credentials.service" ];
         after = [
           "acs-credentials.service"
           "acs.service"
-          "tailscaled.service"
+          "wg-quick-mesh0.service"
         ];
       };
 

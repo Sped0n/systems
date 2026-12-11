@@ -62,7 +62,7 @@ in
           ];
         outputs.influxdb = [
           {
-            urls = [ "http://srv-de-0.${vars.tailnet}:8428" ];
+            urls = [ "http://${vars.meshServerPrefix}.${vars.srv-de-0.meshId}:8428" ];
             database = "victoriametrics";
             skip_database_creation = true;
             exclude_retention_policy_tag = true;

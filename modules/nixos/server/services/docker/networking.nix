@@ -6,6 +6,7 @@
 }:
 let
   my-docker = config.services.my-docker;
+  dockerSubnet = "172.16.0.0/12";
 in
 {
   config = lib.mkIf my-docker.enable {
@@ -13,7 +14,7 @@ in
       iptables = false;
       default-address-pools = [
         {
-          base = "172.16.0.0/12";
+          base = dockerSubnet;
           size = 24;
         }
       ];
@@ -26,19 +27,21 @@ in
           ${pkgs.iptables}/bin/iptables -I nixos-fw 1 -i br+ -j ACCEPT
         ''
         +
-        # need to MASQUERADE after we set docker's iptables to false
+        # Docker cannot install its own NAT rules with iptables disabled.
         ''
-          ${pkgs.iptables}/bin/iptables -t nat -A POSTROUTING -s 172.16.0.0/12 -o eth0 -j MASQUERADE
+          for interface in eth0 mesh0; do
+            ${pkgs.iptables}/bin/iptables -t nat -A POSTROUTING -s ${dockerSubnet} -o "$interface" -j MASQUERADE
+          done
         '';
       extraStopCommands =
         # for docker.host.internal
         ''
           ${pkgs.iptables}/bin/iptables -D nixos-fw -i br+ -j ACCEPT || true
         ''
-        +
-        # need to MASQUERADE after we set docker's iptables to false
-        ''
-          ${pkgs.iptables}/bin/iptables -t nat -D POSTROUTING -s 172.16.0.0/12 -o eth0 -j MASQUERADE || true
+        + ''
+          for interface in eth0 mesh0; do
+            ${pkgs.iptables}/bin/iptables -t nat -D POSTROUTING -s ${dockerSubnet} -o "$interface" -j MASQUERADE || true
+          done
         '';
       trustedInterfaces = [ "docker0" ];
     };

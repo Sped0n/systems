@@ -14,6 +14,7 @@ let
 
   toml = pkgs.formats.toml { };
   traefikOtelPort = 4327;
+  meshBackendIp = "${vars.meshServerPrefix}.${vars.srv-de-0.meshId}";
 in
 {
   options.services.my-traefik = {
@@ -151,7 +152,7 @@ in
             middlewares = {
               cftunnel.plugin.traefik-real-ip.excludednets = [ ];
               authelia.forwardauth = {
-                address = "http://srv-de-0.${vars.tailnet}:9091/api/authz/forward-auth";
+                address = "http://${meshBackendIp}:9091/api/authz/forward-auth";
                 trustForwardHeader = true;
                 authResponseHeaders = [
                   "Remote-User"
@@ -234,7 +235,7 @@ in
         outputs = {
           influxdb = [
             {
-              urls = [ "http://srv-de-0.${vars.tailnet}:8428" ];
+              urls = [ "http://${meshBackendIp}:8428" ];
               database = "victoriametrics";
               skip_database_creation = true;
               exclude_retention_policy_tag = true;
@@ -245,7 +246,7 @@ in
           ];
           loki = [
             {
-              domain = "http://srv-de-0.${vars.tailnet}:10428";
+              domain = "http://${meshBackendIp}:10428";
               endpoint = "/insert/loki/api/v1/push";
               gzip_request = true;
               sanitize_label_names = true;
