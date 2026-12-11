@@ -245,10 +245,10 @@ def propose_upgrade() -> None:
             raise ValueError(
                 f"Refusing to replace {ref}: its tip was not authored by GitHub Actions"
             )
+    title = "nixos/runner: upgrade the Forgejo runner image"
     if not old_tip or command(
         "git", "diff", "--name-only", old_tip, "--", str(DOCKERFILE), str(MODULE)
     ):
-        title = "Update Forgejo runner image"
         command("git", "add", "--", str(DOCKERFILE), str(MODULE))
         command(
             "git",
@@ -290,7 +290,7 @@ def propose_upgrade() -> None:
             "--base",
             branch,
             "--title",
-            "Update Forgejo runner image",
+            title,
             "--body",
             "Updates the pinned upstream base and the published amd64/arm64 runner image together. This branch is managed by the Runner Image workflow.",
         )
