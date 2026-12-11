@@ -1,5 +1,8 @@
 { vars, ... }:
 {
+  # Keep learning on-link prefixes from RAs, but use only the static default gateway.
+  boot.kernel.sysctl."net.ipv6.conf.eth0.accept_ra_defrtr" = 0;
+
   networking = rec {
     hostName = "srv-sg-1";
     interfaces.eth0 = {
