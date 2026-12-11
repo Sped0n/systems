@@ -273,11 +273,11 @@
     "secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1796973881,
-        "narHash": "sha256-XlzVX5DGzxCUYrlm5yUS1j6T5mX7b3HypCE/NDfebUY=",
+        "lastModified": 1796975791,
+        "narHash": "sha256-KuinPPC/mfc1rfFDEF1eUeq6LqSXjQiHK+q2T9EVhj0=",
         "ref": "refs/heads/main",
-        "rev": "b5d73e700372ef19a752ed4beec51f84b34121c2",
-        "revCount": 35,
+        "rev": "7408582219ace698d994b7a8a2def4a1c469f717",
+        "revCount": 36,
         "type": "git",
         "url": "ssh://git@github.com/Sped0n/secrets"
       },

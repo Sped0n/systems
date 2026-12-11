@@ -7,14 +7,22 @@
 }:
 let
   my-telegraf = config.services.my-telegraf;
+
   iptables = "${pkgs.iptables}/bin/iptables -w";
   torrentPeerCidr = "10.8.0.2/32";
 in
 {
-  age.secrets."torrent-key" = {
-    file = "${secrets}/ages/srv-nl-0-torrent-key.age";
-    owner = "root";
-    mode = "0400";
+  age.secrets = {
+    "torrent-key" = {
+      file = "${secrets}/ages/srv-nl-0-torrent-key.age";
+      owner = "root";
+      mode = "0400";
+    };
+    "torrent-psk" = {
+      file = "${secrets}/ages/srv-nl-0-torrent-psk.age";
+      owner = "root";
+      mode = "0400";
+    };
   };
 
   networking = {
@@ -41,6 +49,7 @@ in
       peers = [
         {
           publicKey = "GHPtArq9Vns3/KgZc+Kd3xg2kmvafcCX1HXNK6rMpmg=";
+          presharedKeyFile = config.age.secrets."torrent-psk".path;
           allowedIPs = [ torrentPeerCidr ];
         }
       ];
