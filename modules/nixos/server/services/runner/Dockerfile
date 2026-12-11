@@ -1,4 +1,4 @@
-FROM ghcr.io/catthehacker/ubuntu:runner-latest@sha256:dafd4e866a92bd72224bbb99643c43a30e2eacdee9535412cd3249aee42186c8
+FROM ghcr.io/catthehacker/ubuntu:runner-latest@sha256:00c636b4fd461c25ea5073c59b7a3a162996e030b581df2b824fb795a8312291
 
 USER root
 RUN apt-get update \
