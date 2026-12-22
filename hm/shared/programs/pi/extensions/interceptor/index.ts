@@ -382,9 +382,62 @@ export async function canonicalizePath(
 function expandPath(value: string, scope: string): string {
     if (value === "$CWD") return scope;
     if (value.startsWith("$CWD/")) return path.join(scope, value.slice(5));
+    return resolvePath(value, scope);
+}
+
+function resolvePath(value: string, cwd: string): string {
     if (value === "~") return homedir();
-    if (value.startsWith("~/")) return path.join(homedir(), value.slice(2));
-    return path.resolve(scope, value);
+    if (value.startsWith("~/"))
+        return path.resolve(path.join(homedir(), value.slice(2)));
+    return path.resolve(cwd, value);
+}
+
+// Pi 1.11's readCandidates is internal. Vary only the supplied name, not cwd or home.
+function spellings(name: string): string[] {
+    const nfd = name.normalize("NFD");
+    return [
+        name,
+        name.replace(/ (AM|PM)\./gi, "\u202f$1."),
+        nfd,
+        name.replaceAll("'", "’"),
+        nfd.replaceAll("'", "’"),
+    ];
+}
+
+async function existingSpelling(name: string, cwd: string): Promise<string> {
+    const plain = name.replace(/[\u00a0\u2000-\u200a\u202f\u205f\u3000]/g, " ");
+    const candidates = new Set(spellings(name));
+    if (plain !== name)
+        for (const spelling of spellings(plain)) candidates.add(spelling);
+    if (candidates.size === 1) return name;
+    for (const spelling of candidates) {
+        try {
+            // Only ENOENT permits a fallback. Even a dangling link wins.
+            await fs.lstat(resolvePath(spelling, cwd));
+            return spelling;
+        } catch (error) {
+            if (!isNodeError(error, "ENOENT")) throw error;
+        }
+    }
+    return name;
+}
+
+type FileTarget = { requested: string; lexical: string; canonical: string };
+
+async function fileTarget(
+    tool: ToolName,
+    value: string,
+    cwd: string,
+): Promise<FileTarget> {
+    const name = value.startsWith("file://") ? fileURLToPath(value) : value;
+    const spelling =
+        tool === "write" ? name : await existingSpelling(name, cwd);
+    const lexical = resolvePath(spelling, cwd);
+    return {
+        requested: resolvePath(name, cwd),
+        lexical,
+        canonical: await canonicalizePath(lexical, cwd),
+    };
 }
 
 function splitPattern(value: string): { root: string; subtree: boolean } {
@@ -407,15 +460,16 @@ function matchesPath(target: string, root: string, subtree: boolean): boolean {
 async function ruleMatches(
     matcher: Extract<Matcher, { path: string }>,
     scope: string,
-    target: string,
-    canonicalTarget: string,
+    target: FileTarget,
 ): Promise<{ lexical: boolean; canonical: boolean }> {
     const { root, subtree } = splitPattern(matcher.path);
     const lexicalRoot = root;
     const canonicalRoot = await canonicalizePath(lexicalRoot, scope);
     return {
-        lexical: matchesPath(target, lexicalRoot, subtree),
-        canonical: matchesPath(canonicalTarget, canonicalRoot, subtree),
+        lexical:
+            matchesPath(target.requested, lexicalRoot, subtree) ||
+            matchesPath(target.lexical, lexicalRoot, subtree),
+        canonical: matchesPath(target.canonical, canonicalRoot, subtree),
     };
 }
 
@@ -444,8 +498,7 @@ export async function pathDecision(
 ): Promise<PermissionDecision> {
     const scoped = isPolicy(rules) ? scopedRules(rules, cwd) : rules;
     const operation: Operation = tool === "read" ? "read" : "write";
-    const lexicalTarget = path.resolve(cwd, target);
-    const canonicalTarget = await canonicalizePath(target, cwd);
+    const file = await fileTarget(tool, target, cwd);
     let decision: PermissionDecision = {
         action: "deny",
         reason: target + " does not match a permission rule",
@@ -455,12 +508,7 @@ export async function pathDecision(
         for (const matcher of rule.matches) {
             if (!("path" in matcher) || !matcher.operations.includes(operation))
                 continue;
-            const matches = await ruleMatches(
-                matcher,
-                rule.scope,
-                lexicalTarget,
-                canonicalTarget,
-            );
+            const matches = await ruleMatches(matcher, rule.scope, file);
             if (
                 rule.action === "allow"
                     ? matches.canonical
@@ -656,17 +704,11 @@ async function reminderMatches(
         );
     }
     const operation: Operation = tool === "read" ? "read" : "write";
-    const lexical = path.resolve(cwd, value);
-    const canonical = await canonicalizePath(value, cwd);
+    const file = await fileTarget(tool, value, cwd);
     for (const matcher of rule.matches) {
         if (!("path" in matcher) || !matcher.operations.includes(operation))
             continue;
-        const matched = await ruleMatches(
-            matcher,
-            rule.scope,
-            lexical,
-            canonical,
-        );
+        const matched = await ruleMatches(matcher, rule.scope, file);
         if (matched.lexical || matched.canonical) return true;
     }
     return false;

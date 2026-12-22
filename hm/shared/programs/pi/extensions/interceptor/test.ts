@@ -12,8 +12,10 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
+import { pathToFileURL } from "node:url";
 import {
     createAgentSession,
+    createEditTool,
     DefaultResourceLoader,
     ModelRuntime,
     SessionManager,
@@ -875,6 +877,57 @@ const tmpReminder = {
     matches: [{ path: "$CWD/**", operations: ["write"] }, { bash: "*/tmp/*" }],
     message: "Keep temporary files small.",
 };
+
+test("read and edit guard Pi's fallback spelling while write and existing names stay literal", async (t) => {
+    const h = await policyHarness(t, [
+        {
+            matches: [{ path: "$CWD/**", operations: ["read", "write"] }],
+            action: "allow",
+        },
+        {
+            matches: [
+                { path: "$CWD/@Sam’s notes", operations: ["read", "write"] },
+            ],
+            action: "deny",
+        },
+    ]);
+    const input = { path: "@Sam's\u3000notes" };
+    await writeFile(path.join(h.root, "@Sam’s notes"), "private");
+    for (const tool of ["read", "edit"])
+        assert.equal((await h.call(tool, input))?.block, true);
+    assert.equal(await h.call("write", input), undefined);
+
+    const literal = path.join(h.root, input.path);
+    await writeFile(literal, "public");
+    for (const tool of ["read", "edit"])
+        assert.equal(await h.call(tool, input), undefined);
+    await rm(literal);
+    await symlink("missing", literal);
+    assert.equal(await h.call("read", input), undefined);
+});
+
+test("file URL reminders and permissions follow the same target as Pi's edit tool", async (t) => {
+    const h = await policyHarness(t, [
+        {
+            matches: [{ path: "$CWD/meeting notes", operations: ["write"] }],
+            action: "allow",
+        },
+        {
+            ...tmpReminder,
+            matches: [{ path: "$CWD/meeting notes", operations: ["write"] }],
+        },
+    ]);
+    const file = path.join(h.root, "meeting notes");
+    await writeFile(file, "before");
+    const input = {
+        path: pathToFileURL(path.join(h.root, "meeting\u00a0notes")).href,
+        edits: [{ oldText: "before", newText: "after" }],
+    };
+    assert.equal(await h.call("edit", input), undefined);
+    assert.equal(h.messages[0]?.content, tmpReminder.message);
+    await createEditTool(h.root).execute("edit", input);
+    assert.equal(await readFile(file, "utf8"), "after");
+});
 
 test("reminder schema defaults once and rejects invalid and legacy fields", () => {
     assert.deepEqual(parsePolicy({ rules: [tmpReminder] }).rules[0], {

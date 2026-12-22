@@ -35,7 +35,8 @@ Tool-call guard for `read`, `edit`, `write`, and `bash`; not an OS sandbox. File
 ## Path matching
 
 - The read tool uses `read`. The edit and write tools use `write`. Paths match exactly or use a terminal `/**` to include the root and its descendants.
-- Allow rules check resolved paths. Deny rules check both original and resolved paths to protect sensitive symlink aliases.
+- File tools keep a leading `@`, expand `~`, and decode `file://` URLs. `write` uses the spelling supplied. If that name is missing, `read` and `edit` try [Pi’s alternate spellings](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/extensions.md#remote-execution) for macOS filenames and Unicode spaces. An existing entry, even a dangling symlink, takes precedence.
+- Allow rules check the resolved target. Deny rules and reminders also check the requested and selected spellings before resolving symlinks. Matching happens at tool-call time, before execution.
 - `$CWD` refers to the policy's working directory, and `~` refers to the home directory. Both support a `/...` suffix.
 - `${VAR}` expands from Pi's process environment in path matchers when the policy loads. Missing or empty variables silently skip the affected matcher.
 - Expansion happens once, without shell execution or fallback expressions. Variable values cannot introduce globs or further `${...}` expressions. Bash patterns, messages, and tool inputs stay literal. Variables set inside a shell command are not available to the interceptor.
@@ -53,7 +54,7 @@ Tool-call guard for `read`, `edit`, `write`, and `bash`; not an OS sandbox. File
 - Delivery history is keyed by policy file path, configured matchers (before path expansion), and message. Identical reminders in one file share history. Reordering rules preserves history; changing a reminder’s matchers or message gives it a new key.
 - Pi restores delivery history from reminder messages in the active session branch. Reloading and resuming preserve it. A new session starts fresh.
 - When Pi sends a reminder, it shows `Interceptor: <message>` in dim text in the TUI. The model receives the reminder on its next request. A reminder does not start another turn, change or retry the current command, or skip other tool calls.
-- Path reminders check original and resolved paths. Bash reminders check the whole source and each parsed command. They match text, not filesystem effects. Patterns may match read-only commands and miss paths supplied through variables or scripts.
+- Bash reminders check the whole source and each parsed command. They match text, not filesystem effects. Patterns may match read-only commands and miss paths supplied through variables or scripts.
 - Reminder failures warn without denying an allowed operation.
 
 ## Denial messages
