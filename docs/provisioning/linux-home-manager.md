@@ -58,4 +58,4 @@ Direct `home-manager switch` and activation-package commands do not check this
 file.
 
 Review activation warnings for any remaining host setup. Ubuntu checks live in
-[`hm/ubuntu/`](../../hm/ubuntu/).
+[`hm/ubuntu/setup/`](../../hm/ubuntu/setup/).
