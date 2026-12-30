@@ -9,15 +9,12 @@
   home.packages =
     (with pkgs; [
       nixos-rebuild-ng
-
-      nrfconnect
-
-      llm-agents.cursor-agent
     ])
     ++ (with pkgs-unstable; [
+      nrfconnect
       espressif-udev
-
       popsicle
+      glab
     ]);
 
   home.activation.checkUbuntuPackages =

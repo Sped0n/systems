@@ -2,20 +2,20 @@
 {
   home.packages =
     (with pkgs; [
-      bfg-repo-cleaner
       cdecl
       docker
-      tio
-
-      ffmpeg
-      imagemagick
-      pandoc
-      restic
-      smartmontools
     ])
     ++ (with pkgs-unstable; [
+      tio
       repomix
       hyperfine
       ast-grep
+
+      restic
+      pandoc
+      smartmontools
+
+      ffmpeg
+      imagemagick
     ]);
 }

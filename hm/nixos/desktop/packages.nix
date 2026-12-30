@@ -2,8 +2,12 @@
 {
   home.packages =
     (with pkgs; [
-      bfg-repo-cleaner
       cdecl
+    ])
+    ++ (with pkgs-unstable; [
+      repomix
+      hyperfine
+      ast-grep
       tio
 
       ffmpeg
@@ -12,12 +16,6 @@
       restic
 
       peazip
-    ])
-    ++ (with pkgs-unstable; [
-      repomix
-      hyperfine
-      ast-grep
-
       httpie-desktop
       obsidian
       gimp3-with-plugins

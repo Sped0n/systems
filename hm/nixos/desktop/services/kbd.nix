@@ -2,11 +2,12 @@
   config,
   lib,
   pkgs,
+  pkgs-unstable,
   ...
 }:
 let
-  rimeAddon = pkgs.fcitx5-rime.override {
-    rimeDataPkgs = with pkgs; [
+  rimeAddon = pkgs-unstable.fcitx5-rime.override {
+    rimeDataPkgs = with pkgs-unstable; [
       rime-data
       rime-ice
     ];
@@ -65,7 +66,7 @@ in
               mkdir -p "$rimeDir/build"
               # Store-backed YAML has old timestamps; invalidate only its compiled configs.
               rm -f -- "$rimeDir/build/default.yaml" "$rimeDir/build/rime_ice.schema.yaml"
-              ${pkgs.librime}/bin/rime_deployer --build "$rimeDir" ${rimeAddon}/share/rime-data "$rimeDir/build"
+              ${pkgs-unstable.librime}/bin/rime_deployer --build "$rimeDir" ${rimeAddon}/share/rime-data "$rimeDir/build"
               test -s "$rimeDir/build/default.yaml"
               test -s "$rimeDir/build/rime_ice.schema.yaml"
             '';
@@ -81,9 +82,10 @@ in
     enable = true;
     type = "fcitx5";
     fcitx5 = {
+      fcitx5-with-addons = pkgs-unstable.qt6Packages.fcitx5-with-addons;
       waylandFrontend = true;
       addons = [
-        pkgs.fcitx5-gtk
+        pkgs-unstable.fcitx5-gtk
         rimeAddon
       ];
       settings = {

@@ -24,7 +24,7 @@
 
         pyrefly
         ruff
-        python313Packages.debugpy
+        python3Packages.debugpy
 
         bash-language-server
         shellcheck
