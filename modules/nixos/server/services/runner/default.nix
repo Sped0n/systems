@@ -13,7 +13,7 @@ let
   my-runner = config.services.my-runner;
   tokenFilePath = config.age.secrets."forgejo-runner-token".path;
 
-  runnerImage = "ghcr.io/sped0n/forgejo-runner@sha256:ad55139c667660542d6a4513a4f659e3c97f1c43a2b41f0e3d45eff0f57f8c16";
+  runnerImage = "ghcr.io/sped0n/forgejo-runner@sha256:55b2af41133d79dfbaf718083894ebb41443295b51c773aefb3f7513feb7856d";
   cacheSecretPath = "/run/acs-credentials/cache-secret";
   cacheSocketPath = "/run/acs/stats.sock";
 in
