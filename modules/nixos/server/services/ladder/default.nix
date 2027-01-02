@@ -86,6 +86,10 @@ in
         ' ${template} > ${configPath}
 
         ${lib.getExe pkgs.sing-box} check -c ${configPath}
+
+        fingerprint=$(${lib.getExe pkgs.openssl} x509 -in ${certPath} -noout -sha256 -fingerprint)
+        fingerprint="''${fingerprint#*=}"
+        echo "AnyTLS server-cert-fingerprint-sha256=''${fingerprint//:/}"
       '';
 
       serviceConfig = {
