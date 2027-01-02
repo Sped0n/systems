@@ -5,7 +5,7 @@
     "beekeeper-studio"
     "virtualbuddy"
     "httpie-desktop"
-    "balenaetcher"
+    "etcher"
 
     # utility
     "syncthing-app"
@@ -15,11 +15,13 @@
     "windows-app"
     "handbrake-app"
     "ungoogled-chromium"
+    "firefox"
 
     # communication
     "telegram"
     "wechat"
     "whatsapp"
+    "discord"
 
     # productivity
     "drawio"
@@ -30,7 +32,6 @@
     "autodesk-fusion"
 
     # entertainment
-    "moonlight"
     "pikpak"
     "lyric-fever"
   ];
